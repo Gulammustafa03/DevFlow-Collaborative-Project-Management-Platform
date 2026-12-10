@@ -6,6 +6,7 @@ export function ConfirmDialog({
   description,
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
+  fallbackFocusRef,
   onConfirm,
   onCancel
 }) {
@@ -19,15 +20,25 @@ export function ConfirmDialog({
     if (!open) return;
 
     const dialog = dialogRef.current;
-    const trigger = document.activeElement;
+    const active = document.activeElement;
+    const trigger = active instanceof HTMLElement && active !== document.body ? active : null;
     dialog.showModal();
     cancelRef.current.focus();
 
     return () => {
       dialog.close();
-      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+      // The action may mount a replacement control in the same React commit.
+      queueMicrotask(() => {
+        const focused = document.activeElement;
+        const focusMovedElsewhere = focused instanceof HTMLElement && focused !== document.body &&
+          focused !== trigger && !dialog.contains(focused);
+        if (dialog.open || focusMovedElsewhere) return;
+
+        if (trigger?.isConnected) trigger.focus();
+        if (!trigger || document.activeElement !== trigger) fallbackFocusRef?.current?.focus();
+      });
     };
-  }, [open]);
+  }, [fallbackFocusRef, open]);
 
   function wrapTab(event) {
     if (event.key !== 'Tab') return;

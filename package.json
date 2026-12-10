@@ -6,10 +6,14 @@
   "scripts": {
     "dev": "concurrently \"npm run dev -w server\" \"npm run dev -w client\"",
     "build": "npm run build -w client && npm run check -w server",
-    "test": "npm run test --workspaces --if-present",
+    "test": "node --test client/test/toastQueue.node.js && npm run test --workspaces --if-present",
+    "test:browser": "node --test client/browser/feedback.js",
     "db:generate": "npm run db:generate -w server",
     "db:migrate": "npm run db:migrate -w server",
     "db:studio": "npm run db:studio -w server"
   },
-  "devDependencies": { "concurrently": "^9.1.2" }
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "playwright": "1.65.1"
+  }
 }

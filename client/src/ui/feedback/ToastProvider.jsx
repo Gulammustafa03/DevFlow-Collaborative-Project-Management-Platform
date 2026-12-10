@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { enqueueToast, removeToast, visibleToasts } from './toastQueue.js';
 
 const ToastContext = createContext(null);
@@ -8,6 +8,62 @@ export function useToast() {
   const notify = useContext(ToastContext);
   if (!notify) throw new Error('useToast must be used within a ToastProvider.');
   return notify;
+}
+
+function useToastPlacement(viewportRef, toasts) {
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+
+    function placeViewport() {
+      const focused = document.activeElement;
+      if (viewport.contains(focused)) return;
+
+      const target = focused?.getBoundingClientRect();
+      const { left, right } = viewport.getBoundingClientRect();
+      const viewHeight = window.innerHeight;
+      if (!target || focused === document.body || focused === document.documentElement ||
+          target.width === 0 || target.height === 0 ||
+          target.right <= left || target.left >= right ||
+          target.bottom <= 0 || target.top >= viewHeight) {
+        viewport.removeAttribute('data-placement');
+        viewport.style.removeProperty('--feedback-focus-space');
+        return;
+      }
+
+      const above = Math.max(0, target.top);
+      const below = Math.max(0, viewHeight - target.bottom);
+      const dockAtTop = below < viewport.scrollHeight && above > below;
+      viewport.dataset.placement = dockAtTop ? 'top' : 'bottom';
+      viewport.style.setProperty('--feedback-focus-space', `${dockAtTop ? above : below}px`);
+    }
+
+    let frame = 0;
+    function schedulePlacement() {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        placeViewport();
+      });
+    }
+
+    const resizeObserver = new ResizeObserver(schedulePlacement);
+    resizeObserver.observe(viewport);
+    document.addEventListener('focusin', placeViewport);
+    document.addEventListener('focusout', schedulePlacement);
+    document.addEventListener('scroll', schedulePlacement, { capture: true, passive: true });
+    window.addEventListener('resize', schedulePlacement);
+    placeViewport();
+
+    return () => {
+      resizeObserver.disconnect();
+      document.removeEventListener('focusin', placeViewport);
+      document.removeEventListener('focusout', schedulePlacement);
+      document.removeEventListener('scroll', schedulePlacement, true);
+      window.removeEventListener('resize', schedulePlacement);
+      window.cancelAnimationFrame(frame);
+    };
+  }, [viewportRef, toasts]);
 }
 
 function Toast({ toast, onRemove }) {
@@ -83,6 +139,7 @@ export function ToastProvider({ children }) {
   const viewport = useRef(null);
   const previousFocus = useRef(null);
   const visible = visibleToasts(queue);
+  useToastPlacement(viewport, visible);
 
   const notify = useCallback((options) => {
     const id = nextId.current++;

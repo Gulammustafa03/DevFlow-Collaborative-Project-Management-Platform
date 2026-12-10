@@ -6,6 +6,8 @@
 
 Git branch and working-tree observations in this report describe the audit snapshot before publication.
 
+**PR #121 follow-up.** The narrow-viewport focus obstruction and removed-trigger fallback have browser regression tests. The preview now lives at `/browser/feedback.html` on the Vite dev server. The PR leaves `App.jsx` to the shared routing work in #103, #116, and #117, and runs its Node queue tests from the root so those PRs can choose the client test runner. See [the browser tests](../client/browser/feedback.js). Run them from the repository root after `npm install` and `npx playwright install chromium` with `npm run test:browser`. The audit findings below record the pre-fix implementation.
+
 [Git and change inventory](#2-repository-and-git) · [Architecture](#3-architecture-diagrams) · [Components](#4-component-and-function-reference) · [Accessibility findings](#9-accessibility-and-code-quality-findings) · [Test results](#10-testing-and-verification) · [Issue coverage](#11-mapping-against-the-original-github-issue) · [Interview preparation](#13-interview-and-mentor-preparation) · [Evaluation](#14-evidence-based-evaluation)
 
 ## 1. Executive summary
@@ -632,7 +634,7 @@ Issue #58 has a coherent small implementation with a clear root-level toast API 
 [queue-match]: ../client/src/ui/feedback/toastQueue.js#L7
 [queue-remove]: ../client/src/ui/feedback/toastQueue.js#L15
 [queue-visible]: ../client/src/ui/feedback/toastQueue.js#L19
-[queue-tests]: ../client/test/toastQueue.test.js#L5
+[queue-tests]: ../client/test/toastQueue.node.js#L5
 [feedback-tokens]: ../client/src/ui/feedback/feedback.css#L1
 [css-light]: ../client/src/ui/feedback/feedback.css#L26
 [css-sr]: ../client/src/ui/feedback/feedback.css#L43

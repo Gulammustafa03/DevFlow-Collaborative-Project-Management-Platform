@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ConfirmDialog } from '../ui/feedback/ConfirmDialog.jsx';
 import { useToast } from '../ui/feedback/ToastProvider.jsx';
@@ -7,6 +7,7 @@ export default function FeedbackPreview() {
   const notify = useToast();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [hasSample, setHasSample] = useState(true);
+  const restoreButton = useRef(null);
 
   function removeSample() {
     setHasSample(false);
@@ -70,6 +71,8 @@ export default function FeedbackPreview() {
           <p>{hasSample ? 'Remove the sample project to try the confirmation dialog.' : 'The sample project was removed.'}</p>
           <div className="feedback-preview-actions">
             <button
+              key={hasSample ? 'remove' : 'restore'}
+              ref={hasSample ? null : restoreButton}
               className="feedback-button"
               type="button"
               onClick={hasSample ? () => setConfirmOpen(true) : restoreSample}
@@ -85,6 +88,7 @@ export default function FeedbackPreview() {
         title="Remove sample project?"
         description="This removes the sample project from the preview. You can restore it afterward."
         confirmLabel="Remove project"
+        fallbackFocusRef={restoreButton}
         onConfirm={removeSample}
         onCancel={() => setConfirmOpen(false)}
       />
